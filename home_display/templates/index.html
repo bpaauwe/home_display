@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Home display</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='display.css') }}">
+<script>window.DISPLAY = {iconUrl: {{ icon_url|tojson }}, forecastDays: {{ forecast_days }}};</script>
+<script defer src="{{ url_for('static', filename='display.js') }}"></script>
+</head>
+<body>
+<div id="stage">
+
+  <!-- ===================== Main screen ===================== -->
+  <main id="main">
+    <section id="top">
+      <button id="inside" class="panel tap" type="button" aria-label="Thermostat controls">
+        <div class="big-temp" data-temp="inside_temp" data-digits="0">--</div>
+        <div class="panel-label">Inside</div>
+        <div class="side">
+          <div><span data-text="inside_humidity">--</span> humidity</div>
+          <div id="setpoint-summary">--</div>
+          <div id="hvac-state" class="dim"></div>
+        </div>
+      </button>
+
+      <div id="clock">
+        <div id="clock-row">
+          <span id="time">--:--</span>
+          <span id="clock-side"><span id="seconds"></span><span id="ampm"></span></span>
+        </div>
+        <div id="date"></div>
+      </div>
+
+      <div id="outside" class="panel">
+        <div class="big-temp" data-temp="outside_temp" data-digits="1">--</div>
+        <div class="panel-label">Outside</div>
+        <table class="side">
+          <tr><td>humidity</td><td data-number="outside_humidity" data-digits="0" data-suffix="%">--</td></tr>
+          <tr><td>UV</td><td data-number="uv" data-digits="1">--</td></tr>
+          <tr><td>AQI</td><td id="aqi" data-number="aqi" data-digits="0">--</td></tr>
+          <tr><td>rain</td><td data-text="rain_rate">--</td></tr>
+        </table>
+      </div>
+    </section>
+
+    <button id="agenda" class="tap" type="button" aria-label="Show the next 14 days">
+      <div id="agenda-cols">
+        <div class="agenda-col"></div>
+        <div class="agenda-col"></div>
+      </div>
+      <div id="agenda-foot" class="dim"></div>
+    </button>
+
+    <section id="forecast"></section>
+  </main>
+
+  <!-- ===================== 14 day calendar ===================== -->
+  <section id="calendar-view" class="overlay" hidden>
+    <header class="overlay-head">
+      <h1>Next 14 days</h1>
+      <span id="cal-updated" class="dim"></span>
+      <button class="close" type="button" data-close>Close</button>
+    </header>
+    <div id="cal-grid"></div>
+  </section>
+
+  <!-- ===================== Thermostat ===================== -->
+  <section id="thermostat-view" class="overlay" hidden>
+    <header class="overlay-head">
+      <h1>Thermostat</h1>
+      <span id="tstat-msg" class="dim" role="status"></span>
+      <button class="close" type="button" data-close>Close</button>
+    </header>
+    <div id="tstat">
+      <div id="tstat-now">
+        <div class="huge-temp" data-temp="inside_temp" data-digits="0">--</div>
+        <div class="dim">Inside now</div>
+        <div class="tstat-line"><span data-text="inside_humidity">--</span> humidity</div>
+        <div class="tstat-line" data-text="heat_cool_state"></div>
+      </div>
+      <div id="tstat-setpoints">
+        <div class="setpoint" data-which="heat">
+          <div class="sp-label">Heat to</div>
+          <div class="sp-row">
+            <button type="button" class="sp-btn" data-sp="heat" data-delta="-1" aria-label="Heat setpoint down">−</button>
+            <div class="sp-value" data-temp="heat_setpoint" data-digits="0">--</div>
+            <button type="button" class="sp-btn" data-sp="heat" data-delta="1" aria-label="Heat setpoint up">+</button>
+          </div>
+        </div>
+        <div class="setpoint" data-which="cool">
+          <div class="sp-label">Cool to</div>
+          <div class="sp-row">
+            <button type="button" class="sp-btn" data-sp="cool" data-delta="-1" aria-label="Cool setpoint down">−</button>
+            <div class="sp-value" data-temp="cool_setpoint" data-digits="0">--</div>
+            <button type="button" class="sp-btn" data-sp="cool" data-delta="1" aria-label="Cool setpoint up">+</button>
+          </div>
+        </div>
+      </div>
+      <div id="tstat-modes">
+        <div class="group-label">Mode</div>
+        <div class="seg" data-group="mode">
+          <button type="button" data-mode="off">Off</button>
+          <button type="button" data-mode="heat">Heat</button>
+          <button type="button" data-mode="cool">Cool</button>
+          <button type="button" data-mode="auto">Auto</button>
+        </div>
+        <div class="group-label">Fan</div>
+        <div class="seg" data-group="fan">
+          <button type="button" data-fan="auto">Auto</button>
+          <button type="button" data-fan="on">On</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Event details -->
+  <div id="popup" hidden><div id="popup-box" role="dialog" aria-live="polite"></div></div>
+
+  <div id="status-dot" title="Connection status"></div>
+</div>
+</body>
+</html>

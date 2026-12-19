@@ -1,0 +1,16 @@
+# systemd unit. Copy to /etc/systemd/system/, adjust paths and user, then:
+#   sudo systemctl daemon-reload && sudo systemctl enable --now home-display
+[Unit]
+Description=Home display (Flask)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=bob
+WorkingDirectory=/opt/home_display
+ExecStart=/opt/home_display/.venv/bin/gunicorn -c gunicorn.conf.py wsgi:app
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
