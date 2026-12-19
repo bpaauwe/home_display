@@ -222,16 +222,22 @@
   }
 
   // ---------------- Calendar ----------------
+  var calRetry = null;
   function loadCalendar() {
+    clearTimeout(calRetry);
     fetch("/api/calendar", {cache: "no-store"})
       .then(function (r) { return r.json(); })
       .then(function (data) {
-        if (!data.ok && calendar) return;   // keep showing what we had
+        if (!data.ok) {
+          // Still loading or failing: ask again soon instead of in 5 minutes.
+          calRetry = setTimeout(loadCalendar, data.loading ? 3000 : 30000);
+          if (calendar && calendar.ok) return;   // keep showing what we had
+        }
         calendar = data;
         renderAgenda();
         if (!$("#calendar-view").hidden) renderCalendarGrid();
       })
-      .catch(function () { /* try again next time */ });
+      .catch(function () { calRetry = setTimeout(loadCalendar, 30000); });
   }
 
   function isPast(ev, now) {
@@ -277,7 +283,7 @@
     list.textContent = "";
     next.textContent = "";
     if (!calendar || !calendar.days || !calendar.days.length) {
-      list.appendChild(el("div", "a-none", calendar && calendar.error ? "Calendar unavailable" : "Loading calendar…"));
+      list.appendChild(el("div", "a-none", calendar && calendar.error ? "Calendar unavailable: " + calendar.error : "Loading calendar…"));
       return;
     }
     var now = new Date();

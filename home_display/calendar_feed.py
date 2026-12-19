@@ -150,6 +150,9 @@ def build_days(cal, today, num_days, tz):
 
 class CalendarFeed:
     def __init__(self, url, tz_name, refresh=None, num_days=None, fetch=None):
+        url = (url or "").strip()
+        if url.startswith("webcal://"):
+            url = "https://" + url[len("webcal://"):]
         self.url = url
         self.tz = ZoneInfo(tz_name)
         self.refresh = refresh or cfg.CALENDAR_REFRESH_SECONDS
@@ -158,7 +161,7 @@ class CalendarFeed:
         self._lock = threading.Lock()
         self._cal = None
         self._fetched_at = None
-        self._error = None
+        self._error = None if url else "ICLOUD_URL is not set in .env"
         self._cache = None  # (date, days)
         self._thread = None
 
@@ -173,6 +176,7 @@ class CalendarFeed:
 
     def update(self):
         """Download and parse the calendar now. Keeps old data on failure."""
+        started = time.monotonic()
         try:
             text = self._fetch()
             if "BEGIN:VCALENDAR" not in text:
@@ -189,6 +193,7 @@ class CalendarFeed:
             self._fetched_at = dt.datetime.now(self.tz)
             self._error = None
             self._cache = None
+        log.info("Calendar updated in %.1fs", time.monotonic() - started)
         return True
 
     def start(self):
@@ -207,7 +212,9 @@ class CalendarFeed:
         with self._lock:
             cal, fetched_at, error, cache = self._cal, self._fetched_at, self._error, self._cache
         if cal is None:
-            return {"ok": False, "error": error or "calendar not loaded yet", "days": []}
+            if error:
+                return {"ok": False, "error": error, "days": []}
+            return {"ok": False, "loading": True, "days": []}
         if cache and cache[0] == today:
             days = cache[1]
         else:

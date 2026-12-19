@@ -130,3 +130,11 @@ def test_feed_not_loaded():
     feed = CalendarFeed("x", "America/Los_Angeles", fetch=lambda: "nope")
     feed.update()
     assert feed.as_json(today=TODAY)["ok"] is False
+
+
+def test_loading_and_missing_url():
+    feed = CalendarFeed("webcal://example.com/cal", "America/Los_Angeles", fetch=lambda: ICS)
+    assert feed.url == "https://example.com/cal"
+    assert feed.as_json(today=TODAY) == {"ok": False, "loading": True, "days": []}
+    empty = CalendarFeed("", "America/Los_Angeles")
+    assert "ICLOUD_URL" in empty.as_json(today=TODAY)["error"]
