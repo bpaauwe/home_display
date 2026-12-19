@@ -34,6 +34,24 @@
     }
   }
 
+  // Muted color for a temperature in °F: blue when cold, soft white when
+  // mild, amber to coral when hot.
+  var TEMP_COLORS = [
+    [32, "#a8c8ff"],
+    [50, "#7cc6ff"],
+    [62, "#9fe3d0"],
+    [78, "#e8ede6"],
+    [88, "#ffd27a"],
+    [98, "#ffb05c"],
+    [Infinity, "#ff8a65"],
+  ];
+  function tempColor(f) {
+    for (var i = 0; i < TEMP_COLORS.length; i++) {
+      if (f <= TEMP_COLORS[i][0]) return TEMP_COLORS[i][1];
+    }
+    return "";
+  }
+
   // ---------------- Scale the 1366 x 768 stage to the screen ----------------
   function fit() {
     var s = Math.min(window.innerWidth / STAGE_W, window.innerHeight / STAGE_H);
@@ -95,13 +113,20 @@
     // Thermostat summary on the main screen
     var mode = modeName();
     var heat = num("heat_setpoint"), cool = num("cool_setpoint");
-    var summary = "--";
-    if (mode === "heat" && heat != null) summary = "Heat to " + heat.toFixed(0) + "°";
-    else if (mode === "cool" && cool != null) summary = "Cool to " + cool.toFixed(0) + "°";
-    else if (mode === "auto" && heat != null && cool != null) summary = "Auto " + heat.toFixed(0) + "–" + cool.toFixed(0) + "°";
-    else if (mode === "off") summary = "Off";
-    else if (mode) summary = text("thermostat_mode");
-    $("#setpoint-summary").textContent = summary;
+    var sum = $("#setpoint-summary");
+    sum.textContent = "";
+    if (mode === "heat" && heat != null) sum.appendChild(el("span", "heat", "Heat to " + heat.toFixed(0) + "°"));
+    else if (mode === "cool" && cool != null) sum.appendChild(el("span", "cool", "Cool to " + cool.toFixed(0) + "°"));
+    else if (mode === "auto" && heat != null && cool != null) {
+      sum.appendChild(document.createTextNode("Auto "));
+      sum.appendChild(el("span", "heat", heat.toFixed(0) + "°"));
+      sum.appendChild(document.createTextNode("–"));
+      sum.appendChild(el("span", "cool", cool.toFixed(0) + "°"));
+    }
+    else if (mode === "off") sum.textContent = "Off";
+    else sum.textContent = mode ? text("thermostat_mode") : "--";
+    var out = num("outside_temp");
+    $("#outside .big-temp").style.color = out == null ? "" : tempColor(out);
     var rain = num("rain_rate");
     $("#rain-part").textContent = rain ? " · rain " + text("rain_rate") : "";
     $all("#top .fit").forEach(fitText);
@@ -155,10 +180,15 @@
       c.querySelector(".fc-day").textContent = day;
       var hi = num(p + "high"), lo = num(p + "low");
       var t = c.querySelector(".fc-temps");
-      t.textContent = (hi == null ? "--" : Math.round(hi) + "°") + " ";
-      t.appendChild(el("span", "lo", "/ " + (lo == null ? "--" : Math.round(lo) + "°")));
+      t.textContent = "";
+      var hiEl = el("span", null, hi == null ? "--" : Math.round(hi) + "°");
+      if (hi != null) hiEl.style.color = tempColor(hi);
+      t.appendChild(hiEl);
+      t.appendChild(el("span", "lo", " / " + (lo == null ? "--" : Math.round(lo) + "°")));
       var pop = num(p + "pop");
-      c.querySelector(".fc-rain").textContent = "Rain " + (pop == null ? "--" : Math.round(pop) + "%");
+      var rainEl = c.querySelector(".fc-rain");
+      rainEl.textContent = "Rain " + (pop == null ? "--" : Math.round(pop) + "%");
+      rainEl.classList.toggle("wet", pop != null && pop >= 30);
       var icon = state[p + "cond_icon"];
       var src = icon ? CONF.iconUrl + icon : "";
       if (src && c.children[0].getAttribute("src") !== src) c.children[0].src = src;
@@ -230,7 +260,7 @@
     box.appendChild(head);
     var list = el("div", "n-events");
     day.events.forEach(function (ev) {
-      var row = el("div", "n-ev");
+      var row = el("div", "n-ev" + (ev.all_day ? " all-day" : ""));
       row.appendChild(el("span", "t", ev.time));
       row.appendChild(document.createTextNode(ev.title));
       list.appendChild(row);

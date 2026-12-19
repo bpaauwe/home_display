@@ -1,11 +1,19 @@
 /* Wall display: drawn at 1366 x 768 and scaled to fit the screen. */
 
 :root {
-  --green: #10ff10;
-  --soft: #8fd88f;
-  --dim: #5fae5f;
-  --line: #1f5a1f;
-  --panel: #031503;
+  /* Green stays the signature color (clock, Today, day names). Body text
+     is a soft white, and a few muted accents carry meaning:
+     amber = heat, blue = cool / rain, lavender = all-day events. */
+  --green: #3dff5a;
+  --text: #e8ede6;
+  --soft: #a9b8ad;
+  --dim: #6f8073;
+  --line: #26352a;
+  --panel: #07140a;
+  --heat: #ffb05c;
+  --cool: #6cc4ff;
+  --allday: #c7b3ff;
+  --allday-bg: #241d38;
 }
 
 html, body {
@@ -18,7 +26,7 @@ html, body {
 
 body {
   font-family: 'Source Sans 3', 'Source Sans Pro', 'Helvetica Neue', Arial, sans-serif;
-  color: var(--green);
+  color: var(--text);
 }
 
 #stage {
@@ -113,7 +121,8 @@ button {
   font-variant-numeric: tabular-nums;
   letter-spacing: -2px;
 }
-#ampm { font-size: 40px; color: var(--soft); }
+#time { color: var(--green); }
+#ampm { font-size: 40px; color: var(--green); opacity: 0.7; }
 #date { font-size: 28px; margin-top: 4px; color: var(--soft); white-space: nowrap; }
 
 /* Calendar: layout A, a Today panel and the next busy days */
@@ -138,17 +147,18 @@ button {
   overflow: hidden;
 }
 #today-head { display: flex; align-items: baseline; justify-content: space-between; }
-#today-title { font-size: 40px; font-weight: 700; line-height: 1; }
+#today-title { font-size: 40px; font-weight: 700; line-height: 1; color: var(--green); }
 #today-date { font-size: 24px; color: var(--soft); }
 #today-events { display: flex; flex-direction: column; gap: 10px; min-height: 0; overflow: hidden; }
 
 .t-ev { display: flex; gap: 18px; align-items: baseline; }
-.t-ev .t { flex: 0 0 120px; font-size: 28px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.t-ev .t { flex: 0 0 120px; font-size: 28px; font-weight: 600; color: var(--green); font-variant-numeric: tabular-nums; }
 .t-ev .what { min-width: 0; }
 .t-ev .title { font-size: 30px; font-weight: 600; line-height: 1.15; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .t-ev .where { font-size: 20px; color: var(--soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .t-ev.past { opacity: 0.4; }
-.t-ev.all-day .t { font-size: 22px; }
+.t-ev.all-day .t { font-size: 22px; color: var(--allday); }
+.t-ev.all-day .title { color: var(--allday); }
 .t-more, .a-none { font-size: 22px; color: var(--dim); }
 
 #next-days {
@@ -168,10 +178,11 @@ button {
   padding-bottom: 14px;
 }
 .n-day-head { flex: 0 0 172px; display: flex; flex-direction: column; }
-.n-day-label { font-size: 28px; font-weight: 700; line-height: 1.1; }
+.n-day-label { font-size: 28px; font-weight: 700; line-height: 1.1; color: var(--green); }
 .n-day-date { font-size: 19px; color: var(--soft); }
 .n-events { display: flex; flex-direction: column; gap: 4px; padding-top: 2px; min-width: 0; }
 .n-ev { font-size: 24px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.n-ev.all-day { color: var(--allday); }
 .n-ev .t { display: inline-block; width: 100px; color: var(--soft); font-variant-numeric: tabular-nums; }
 #next-foot { font-size: 16px; color: var(--dim); margin-top: auto; text-align: right; }
 
@@ -198,6 +209,8 @@ button {
 .fc-temps { font-size: 26px; font-variant-numeric: tabular-nums; }
 .fc-temps .lo { color: var(--soft); font-size: 22px; }
 .fc-rain { font-size: 18px; color: var(--soft); }
+.fc-rain.wet { color: var(--cool); }
+.fc-day { color: var(--soft); }
 
 /* ---------------- Overlays ---------------- */
 
@@ -219,7 +232,7 @@ button {
   height: 64px;
   flex: 0 0 auto;
 }
-.overlay-head h1 { margin: 0; font-size: 40px; }
+.overlay-head h1 { margin: 0; font-size: 40px; color: var(--green); }
 .overlay-head .dim { font-size: 20px; flex: 1; }
 
 .close {
@@ -261,6 +274,7 @@ button {
   font-size: 20px;
   font-weight: 700;
   margin-bottom: 6px;
+  color: var(--green);
 }
 .c-day.today .c-head span:first-child {
   background: var(--green);
@@ -280,8 +294,8 @@ button {
   line-height: 1.2;
   overflow-wrap: anywhere;
 }
-.c-ev b { font-weight: 700; margin-right: 4px; }
-.c-ev.all-day { background: #0b3a0b; border-color: #0b3a0b; }
+.c-ev b { font-weight: 700; margin-right: 4px; color: var(--green); }
+.c-ev.all-day { background: var(--allday-bg); border-color: var(--allday-bg); color: var(--allday); }
 
 /* Thermostat */
 #tstat {
@@ -300,20 +314,24 @@ button {
 
 #tstat-setpoints { display: flex; flex-direction: column; gap: 40px; }
 .setpoint.off { opacity: 0.3; }
+.setpoint[data-which="heat"] { --accent: var(--heat); }
+.setpoint[data-which="cool"] { --accent: var(--cool); }
+.setpoint .sp-value { color: var(--accent); }
 .sp-label { font-size: 28px; color: var(--soft); text-align: center; margin-bottom: 6px; }
 .sp-row { display: flex; align-items: center; justify-content: center; gap: 28px; }
 .sp-value { font-size: 104px; font-weight: 700; min-width: 190px; text-align: center; font-variant-numeric: tabular-nums; line-height: 1; }
 .sp-btn {
   width: 104px;
   height: 104px;
-  border: 3px solid var(--green);
+  border: 3px solid var(--accent, var(--green));
+  color: var(--accent, var(--green));
   border-radius: 50%;
   font-size: 64px;
   font-weight: 700;
   line-height: 1;
   text-align: center;
 }
-.sp-btn:active, .seg button:active { background: #0b3a0b; }
+.sp-btn:active, .seg button:active { background: #1a261c; }
 .sp-btn:disabled { opacity: 0.35; }
 
 #tstat-modes { display: flex; flex-direction: column; gap: 12px; }
@@ -327,7 +345,11 @@ button {
   font-weight: 600;
   text-align: center;
 }
-.seg button.on { background: var(--green); color: #000; }
+.seg button { border-color: var(--line); color: var(--soft); }
+.seg button.on { background: var(--green); border-color: var(--green); color: #000; }
+.seg button.on[data-mode="heat"] { background: var(--heat); border-color: var(--heat); }
+.seg button.on[data-mode="cool"] { background: var(--cool); border-color: var(--cool); }
+.seg button.on[data-mode="off"] { background: var(--soft); border-color: var(--soft); }
 
 /* Event details popup */
 #popup {
@@ -363,6 +385,12 @@ button {
   border-radius: 50%;
   background: #333;
 }
-#status-dot.ok { background: #0a5a0a; }
+#status-dot.ok { background: #1d5a26; }
 #status-dot.warn { background: #ff9900; }
 #status-dot.bad { background: #ff2020; }
+
+/* ---------------- Color accents ---------------- */
+.heat { color: var(--heat); }
+.cool { color: var(--cool); }
+#inside .detail, #outside .detail { color: var(--soft); }
+#popup-box h2 { color: var(--green); }
