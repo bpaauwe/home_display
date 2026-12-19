@@ -19,6 +19,21 @@
     return e;
   }
 
+  // Shrink an element's text (and its children's) until it fits its box.
+  // Never grows past the CSS sizes.
+  function fitText(e) {
+    if (!e) return;
+    var els = [e].concat(Array.prototype.slice.call(e.querySelectorAll("*")));
+    els.forEach(function (x) { x.style.fontSize = ""; });
+    if (e.scrollWidth <= e.clientWidth + 1) return;
+    var base = els.map(function (x) { return parseFloat(getComputedStyle(x).fontSize); });
+    var factor = 1;
+    for (var i = 0; i < 30 && e.scrollWidth > e.clientWidth + 1; i++) {
+      factor *= 0.95;
+      els.forEach(function (x, k) { x.style.fontSize = (base[k] * factor) + "px"; });
+    }
+  }
+
   // ---------------- Scale the 1366 x 768 stage to the screen ----------------
   function fit() {
     var s = Math.min(window.innerWidth / STAGE_W, window.innerHeight / STAGE_H);
@@ -32,10 +47,13 @@
     var d = new Date();
     var h = d.getHours() % 12 || 12;
     var m = d.getMinutes();
-    $("#time").textContent = h + ":" + (m < 10 ? "0" : "") + m;
     var s = d.getSeconds();
-    $("#seconds").textContent = (s < 10 ? ":0" : ":") + s;
-    $("#ampm").textContent = d.getHours() < 12 ? "AM" : "PM";
+    var t = h + ":" + (m < 10 ? "0" : "") + m;
+    if ($("#time").textContent !== t) {
+      $("#time").textContent = t;
+      $("#ampm").textContent = d.getHours() < 12 ? "AM" : "PM";
+      fitText($("#clock-row"));
+    }
     var ds = DATE_FMT.format(d);
     if (ds !== lastDate) {
       if (lastDate) loadCalendar();   // new day: re-lay out the agenda
@@ -84,8 +102,9 @@
     else if (mode === "off") summary = "Off";
     else if (mode) summary = text("thermostat_mode");
     $("#setpoint-summary").textContent = summary;
-    var hcs = text("heat_cool_state");
-    $("#hvac-state").textContent = /idle|off/i.test(hcs) ? "" : hcs;
+    var rain = num("rain_rate");
+    $("#rain-part").textContent = rain ? " · rain " + text("rain_rate") : "";
+    $all("#top .fit").forEach(fitText);
 
     // Thermostat screen
     $all("[data-mode]").forEach(function (b) { b.classList.toggle("on", b.dataset.mode === mode); });
@@ -115,12 +134,14 @@
       var img = el("img");
       img.alt = "";
       img.dataset.day = i;
-      img.addEventListener("error", function () { this.style.visibility = "hidden"; });
-      img.addEventListener("load", function () { this.style.visibility = ""; });
+      img.addEventListener("error", function () { this.classList.add("missing"); });
+      img.addEventListener("load", function () { this.classList.remove("missing"); });
       c.appendChild(img);
-      c.appendChild(el("div", "fc-day"));
-      c.appendChild(el("div", "fc-temps"));
-      c.appendChild(el("div", "fc-rain"));
+      var txt = el("div", "fc-text");
+      txt.appendChild(el("div", "fc-day"));
+      txt.appendChild(el("div", "fc-temps"));
+      txt.appendChild(el("div", "fc-rain"));
+      c.appendChild(txt);
       box.appendChild(c);
     }
     forecastBuilt = true;
@@ -131,13 +152,13 @@
     $all("#forecast .fc").forEach(function (c, i) {
       var p = "fc" + i + "_";
       var day = i === 0 ? "Today" : i === 1 ? "Tomorrow" : text(p + "day") || "--";
-      c.children[1].textContent = day;
+      c.querySelector(".fc-day").textContent = day;
       var hi = num(p + "high"), lo = num(p + "low");
-      var t = c.children[2];
+      var t = c.querySelector(".fc-temps");
       t.textContent = (hi == null ? "--" : Math.round(hi) + "°") + " ";
       t.appendChild(el("span", "lo", "/ " + (lo == null ? "--" : Math.round(lo) + "°")));
       var pop = num(p + "pop");
-      c.children[3].textContent = "Rain " + (pop == null ? "--" : Math.round(pop) + "%");
+      c.querySelector(".fc-rain").textContent = "Rain " + (pop == null ? "--" : Math.round(pop) + "%");
       var icon = state[p + "cond_icon"];
       var src = icon ? CONF.iconUrl + icon : "";
       if (src && c.children[0].getAttribute("src") !== src) c.children[0].src = src;
@@ -187,16 +208,29 @@
     return !ev.all_day && new Date(ev.end) < now;
   }
 
-  function agendaDay(day, now, isToday) {
-    var box = el("div", "a-day" + (isToday ? " today" : ""));
-    var head = el("div", "a-day-head");
-    head.appendChild(el("div", "a-day-label", day.label));
-    head.appendChild(el("div", "a-day-date", isToday ? day.short.replace(/^\w+, /, "") : day.short));
+  function overflows(box) {
+    return box.scrollHeight > box.clientHeight + 1;
+  }
+
+  function todayEvent(ev, now) {
+    var row = el("div", "t-ev" + (isPast(ev, now) ? " past" : "") + (ev.all_day ? " all-day" : ""));
+    row.appendChild(el("div", "t", ev.time));
+    var what = el("div", "what");
+    what.appendChild(el("div", "title", ev.title));
+    if (ev.location) what.appendChild(el("div", "where", ev.location));
+    row.appendChild(what);
+    return row;
+  }
+
+  function nextDay(day) {
+    var box = el("div", "n-day");
+    var head = el("div", "n-day-head");
+    head.appendChild(el("div", "n-day-label", day.label));
+    head.appendChild(el("div", "n-day-date", day.short));
     box.appendChild(head);
-    var list = el("div", "a-events");
-    if (!day.events.length) list.appendChild(el("div", "a-none", "Nothing scheduled"));
+    var list = el("div", "n-events");
     day.events.forEach(function (ev) {
-      var row = el("div", "a-ev" + (isPast(ev, now) ? " past" : ""));
+      var row = el("div", "n-ev");
       row.appendChild(el("span", "t", ev.time));
       row.appendChild(document.createTextNode(ev.title));
       list.appendChild(row);
@@ -205,36 +239,61 @@
     return box;
   }
 
-  // Today first, then the next days that have events, filling the left
-  // column and then the right one until there is no more room.
+  // Layout A: today in a box on the left, the next days that have events
+  // on the right, as many as fit.
   function renderAgenda() {
-    var cols = $all(".agenda-col");
-    cols.forEach(function (c) { c.textContent = ""; });
-    var foot = $("#agenda-foot");
+    var list = $("#today-events");
+    var next = $("#next-days");
+    list.textContent = "";
+    next.textContent = "";
     if (!calendar || !calendar.days || !calendar.days.length) {
-      cols[0].appendChild(el("div", "a-none", calendar && calendar.error ? "Calendar unavailable" : "Loading calendar…"));
-      foot.textContent = "";
+      list.appendChild(el("div", "a-none", calendar && calendar.error ? "Calendar unavailable" : "Loading calendar…"));
       return;
     }
     var now = new Date();
-    var days = calendar.days.filter(function (d, i) { return i === 0 || d.events.length; });
-    var col = 0;
-    for (var i = 0; i < days.length && col < cols.length; i++) {
-      var block = agendaDay(days[i], now, i === 0);
-      cols[col].appendChild(block);
-      if (cols[col].scrollHeight > cols[col].clientHeight + 1) {
-        // Doesn't fit here. Today may be trimmed but is always kept.
-        if (cols[col].children.length > 1) {
-          cols[col].removeChild(block);
-          col++;
-          i--;
-        } else {
-          col++;
+    var today = calendar.days[0];
+    $("#today-date").textContent = today.short;
+
+    // Today: if it doesn't all fit, drop finished events first, then the
+    // latest ones, and say how many are hidden.
+    var events = today.events.slice();
+    if (!events.length) list.appendChild(el("div", "a-none", "Nothing scheduled"));
+    var hidden = 0;
+    function drawToday() {
+      list.textContent = "";
+      events.forEach(function (ev) { list.appendChild(todayEvent(ev, now)); });
+      if (hidden) list.appendChild(el("div", "t-more", "+" + hidden + " more"));
+    }
+    if (events.length) {
+      drawToday();
+      while (overflows(list) && events.length > 1) {
+        var pastIdx = -1;
+        for (var i = 0; i < events.length; i++) {
+          if (isPast(events[i], now)) { pastIdx = i; break; }
         }
+        if (pastIdx >= 0) events.splice(pastIdx, 1);
+        else events.pop();
+        hidden++;
+        drawToday();
       }
     }
+
+    // Next busy days
+    var days = calendar.days.slice(1).filter(function (d) { return d.events.length; });
+    var foot = el("div", null);
+    foot.id = "next-foot";
     foot.textContent = "Tap for 14 days" + (calendar.updated_text ? " · updated " + calendar.updated_text : "") +
       (calendar.stale ? " · iCloud not reachable" : "");
+    next.appendChild(foot);
+    if (!days.length) next.insertBefore(el("div", "a-none", "Nothing else in the next two weeks"), foot);
+    for (var j = 0; j < days.length; j++) {
+      var block = nextDay(days[j]);
+      next.insertBefore(block, foot);
+      if (overflows(next)) {
+        next.removeChild(block);
+        break;
+      }
+    }
   }
 
   function renderCalendarGrid() {

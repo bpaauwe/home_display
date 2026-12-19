@@ -14,42 +14,39 @@
   <!-- ===================== Main screen ===================== -->
   <main id="main">
     <section id="top">
-      <button id="inside" class="panel tap" type="button" aria-label="Thermostat controls">
-        <div class="big-temp" data-temp="inside_temp" data-digits="0">--</div>
+      <button id="inside" class="panel" type="button" aria-label="Thermostat controls">
         <div class="panel-label">Inside</div>
-        <div class="side">
-          <div><span data-text="inside_humidity">--</span> humidity</div>
-          <div id="setpoint-summary">--</div>
-          <div id="hvac-state" class="dim"></div>
-        </div>
+        <div class="big-temp fit" data-temp="inside_temp" data-digits="0">--</div>
+        <div class="detail fit"><span data-text="inside_humidity">--</span> · <span id="setpoint-summary">--</span></div>
       </button>
 
       <div id="clock">
-        <div id="clock-row">
-          <span id="time">--:--</span>
-          <span id="clock-side"><span id="seconds"></span><span id="ampm"></span></span>
+        <div id="clock-row" class="fit">
+          <span id="time">--:--</span><span id="ampm"></span>
         </div>
         <div id="date"></div>
       </div>
 
       <div id="outside" class="panel">
-        <div class="big-temp" data-temp="outside_temp" data-digits="1">--</div>
         <div class="panel-label">Outside</div>
-        <table class="side">
-          <tr><td>humidity</td><td data-number="outside_humidity" data-digits="0" data-suffix="%">--</td></tr>
-          <tr><td>UV</td><td data-number="uv" data-digits="1">--</td></tr>
-          <tr><td>AQI</td><td id="aqi" data-number="aqi" data-digits="0">--</td></tr>
-          <tr><td>rain</td><td data-text="rain_rate">--</td></tr>
-        </table>
+        <div class="big-temp fit" data-temp="outside_temp" data-digits="1">--</div>
+        <div class="detail fit">
+          <span data-number="outside_humidity" data-digits="0" data-suffix="%">--</span>
+          · UV <span data-number="uv" data-digits="1">--</span>
+          · AQI <span id="aqi" data-number="aqi" data-digits="0">--</span><span id="rain-part"></span>
+        </div>
       </div>
     </section>
 
-    <button id="agenda" class="tap" type="button" aria-label="Show the next 14 days">
-      <div id="agenda-cols">
-        <div class="agenda-col"></div>
-        <div class="agenda-col"></div>
+    <button id="agenda" type="button" aria-label="Show the next 14 days">
+      <div id="today-box">
+        <div id="today-head">
+          <span id="today-title">Today</span>
+          <span id="today-date"></span>
+        </div>
+        <div id="today-events"></div>
       </div>
-      <div id="agenda-foot" class="dim"></div>
+      <div id="next-days"></div>
     </button>
 
     <section id="forecast"></section>
