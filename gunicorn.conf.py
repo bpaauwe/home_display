@@ -1,7 +1,9 @@
 # One worker so there is exactly one ISY websocket and one calendar
 # download loop. Threads serve the page, the API and the long-lived
 # Server-Sent Events streams (one thread per open display).
-bind = "0.0.0.0:8000"
+import os
+
+bind = "0.0.0.0:" + os.environ.get("PORT", "8000")
 workers = 1
 worker_class = "gthread"
 threads = 16

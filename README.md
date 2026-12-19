@@ -33,7 +33,7 @@ itself at 3 AM.
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 cp .env.example .env        # then fill in ISY and iCloud settings
-.venv/bin/gunicorn -c gunicorn.conf.py wsgi:app
+.venv/bin/python3 main.py      # same as: .venv/bin/gunicorn -c gunicorn.conf.py wsgi:app
 ```
 
 Open `http://<server>:8000/` on the display.
@@ -47,6 +47,29 @@ To try the page without an ISY or iCloud, run with sample data:
 ```sh
 DEMO=1 .venv/bin/gunicorn -c gunicorn.conf.py wsgi:app
 ```
+
+### Synology NAS (Task Scheduler)
+
+1. Install **Python 3** from Package Center (3.9 or newer) and enable SSH.
+2. Copy or clone this repo to the NAS, for example
+   `/volume1/apps/home_display`, then over SSH:
+   ```sh
+   cd /volume1/apps/home_display
+   python3 -m venv .venv
+   .venv/bin/pip install -r requirements.txt
+   cp .env.example .env   # fill in ISY and iCloud settings
+   .venv/bin/python3 main.py   # test, then Ctrl+C
+   ```
+3. Control Panel › Task Scheduler › Create › Triggered Task › User-defined
+   script. Event: **Boot-up**. User: your account (not root). Script:
+   ```sh
+   cd /volume1/apps/home_display && .venv/bin/python3 main.py >> display.log 2>&1
+   ```
+4. Run the task once, then open `http://<nas>:8000/` on the display. Set
+   `PORT=` in `.env` if 8000 is taken.
+
+To update: `git pull`, then stop the old process
+(`pkill -f home_display/main.py`) and run the task again.
 
 ### Running as a service
 
