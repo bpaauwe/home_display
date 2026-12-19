@@ -50,7 +50,8 @@ DEMO=1 .venv/bin/gunicorn -c gunicorn.conf.py wsgi:app
 
 ### Synology NAS (Task Scheduler)
 
-1. Install **Python 3** from Package Center (3.9 or newer) and enable SSH.
+1. Enable SSH. The built-in `python3` (3.8 on DSM 7) works, as does the
+   Python 3.9+ package from Package Center.
 2. Copy or clone this repo to the NAS, for example
    `/volume1/apps/home_display`, then over SSH:
    ```sh

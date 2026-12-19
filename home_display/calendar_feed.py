@@ -9,7 +9,11 @@ import logging
 import re
 import threading
 import time
-from zoneinfo import ZoneInfo
+
+try:
+    from zoneinfo import ZoneInfo
+except ImportError:  # Python 3.8 (Synology DSM 7's python3)
+    from backports.zoneinfo import ZoneInfo
 
 import icalendar
 import recurring_ical_events
