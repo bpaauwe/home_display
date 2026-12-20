@@ -394,3 +394,29 @@ button {
 .cool { color: var(--cool); }
 #inside .detail, #outside .detail { color: var(--soft); }
 #popup-box h2 { color: var(--green); }
+
+/* Event alert */
+#alert {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.75);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+#alert[hidden] { display: none; }
+#alert-box {
+  width: 900px;
+  box-sizing: border-box;
+  background: #0d0d0a;
+  border: 3px solid var(--heat);
+  border-radius: 20px;
+  padding: 36px 48px 28px;
+  text-align: center;
+}
+#alert-when { font-size: 34px; font-weight: 700; color: var(--heat); }
+#alert-title { font-size: 60px; font-weight: 700; line-height: 1.1; margin: 14px 0 10px; overflow-wrap: anywhere; }
+#alert-time { font-size: 30px; color: var(--soft); }
+#alert-where { font-size: 28px; color: var(--soft); margin-top: 4px; }
+#alert-hint { font-size: 20px; color: var(--dim); margin-top: 26px; }

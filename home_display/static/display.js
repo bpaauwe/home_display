@@ -80,6 +80,7 @@
     }
     // Once a minute is enough to re-dim past events.
     if (s === 0 && calendar) renderAgenda();
+    if (s % 5 === 0) checkAlerts(d);
     // Nightly reload clears anything a long-running browser accumulates.
     if (d.getHours() === 3 && m === 0 && s === 0) location.reload();
     setTimeout(tick, 1000 - (Date.now() % 1000) + 5);
@@ -236,6 +237,7 @@
         calendar = data;
         renderAgenda();
         if (!$("#calendar-view").hidden) renderCalendarGrid();
+        checkAlerts(new Date());
       })
       .catch(function () { calRetry = setTimeout(loadCalendar, 30000); });
   }
@@ -376,6 +378,87 @@
     clearTimeout(popupTimer);
   }
 
+  // ---------------- Event alerts ----------------
+  // Each event carries alert times from the server. At an alert time the
+  // event pops up until it's tapped or the event is over. Dismissals are
+  // kept in localStorage so the nightly reload doesn't bring them back.
+  var MIN_SHOW = 10 * 60 * 1000;
+  var alertQueue = [];
+  var currentAlert = null;
+  var dismissed = loadDismissed();
+
+  function loadDismissed() {
+    try { return JSON.parse(localStorage.getItem("dismissedAlerts")) || {}; }
+    catch (e) { return {}; }
+  }
+  function saveDismissed() {
+    var now = Date.now();
+    for (var k in dismissed) if (dismissed[k] < now) delete dismissed[k];
+    try { localStorage.setItem("dismissedAlerts", JSON.stringify(dismissed)); } catch (e) { /* ignore */ }
+  }
+
+  function alertUntil(ev, at) {
+    return Math.max(new Date(ev.end).getTime(), at + MIN_SHOW);
+  }
+
+  function checkAlerts(now) {
+    if (calendar && calendar.days) {
+      var t = now.getTime();
+      calendar.days.slice(0, 2).forEach(function (day) {
+        day.events.forEach(function (ev) {
+          (ev.alerts || []).forEach(function (iso) {
+            var at = new Date(iso).getTime();
+            var key = ev.uid + "|" + ev.start + "|" + iso;
+            if (at > t || t > alertUntil(ev, at) || dismissed[key]) return;
+            if (currentAlert && currentAlert.key === key) return;
+            if (alertQueue.some(function (a) { return a.key === key; })) return;
+            alertQueue.push({key: key, ev: ev, until: alertUntil(ev, at)});
+          });
+        });
+      });
+    }
+    // Drop alerts whose event is over.
+    if (currentAlert && now.getTime() > currentAlert.until) dismissAlert();
+    alertQueue = alertQueue.filter(function (a) { return now.getTime() <= a.until; });
+    if (!currentAlert && alertQueue.length) showAlert(alertQueue.shift());
+    if (currentAlert) updateAlertWhen(now);
+  }
+
+  function updateAlertWhen(now) {
+    var ev = currentAlert.ev;
+    var text;
+    if (ev.all_day) {
+      text = "Today";
+    } else {
+      var ms = new Date(ev.start) - now;
+      var mins = ms > 0 ? Math.ceil(ms / 60000) : -Math.floor(-ms / 60000);
+      if (mins > 0) text = "Starts in " + (mins >= 60 ? Math.floor(mins / 60) + " h " + (mins % 60) + " min" : mins + " min");
+      else if (mins === 0) text = "Starting now";
+      else text = "Started " + (-mins) + " min ago";
+    }
+    $("#alert-when").textContent = text;
+  }
+
+  function showAlert(a) {
+    currentAlert = a;
+    var ev = a.ev;
+    $("#alert-title").textContent = ev.title;
+    $("#alert-time").textContent = ev.all_day ? "All day" : ev.range;
+    $("#alert-where").textContent = ev.location || "";
+    updateAlertWhen(new Date());
+    $("#alert").hidden = false;
+  }
+
+  function dismissAlert() {
+    if (!currentAlert) return;
+    dismissed[currentAlert.key] = currentAlert.until + 24 * 3600 * 1000;
+    saveDismissed();
+    currentAlert = null;
+    $("#alert").hidden = true;
+    // Show the next one, if any, right away.
+    if (alertQueue.length) showAlert(alertQueue.shift());
+  }
+
   // ---------------- Overlays ----------------
   var overlayTimer = null;
   function openOverlay(id) {
@@ -433,6 +516,7 @@
     $("#inside").addEventListener("click", function () { openOverlay("#thermostat-view"); });
     $all("[data-close]").forEach(function (b) { b.addEventListener("click", closeOverlays); });
     $("#popup").addEventListener("click", hidePopup);
+    $("#alert").addEventListener("click", dismissAlert);
     $all(".overlay").forEach(function (o) {
       o.addEventListener("pointerdown", bumpOverlayTimer);
     });

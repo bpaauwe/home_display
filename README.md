@@ -21,6 +21,12 @@ values that the server has already prepared:
 - **14 days:** a two-week grid starting today. Tap an event for details.
 - **Thermostat:** heat/cool setpoints with +/-, mode and fan.
 
+- **Event alerts:** at an event's alert time a pop-up shows the event and
+  a countdown until it's tapped or the event ends. iCloud's share link
+  doesn't include the alerts set on events, so timed events alert
+  `ALERT_MINUTES_BEFORE` minutes ahead (15 by default, 0 turns it off) in
+  `display_config.py`. Events that do carry alerts use those instead.
+
 Both full-screen views go back to the main screen after 90 seconds idle.
 The page is drawn at 1366 x 768 and scaled to fit the screen. A small dot in
 the bottom-right corner is green when connected, orange when the ISY is
@@ -95,7 +101,7 @@ SSE streams.
 | --- | --- |
 | `GET /api/state` | All tracked values as JSON |
 | `GET /api/events` | SSE stream: a `snapshot` event, then changed values |
-| `GET /api/calendar` | The next 14 days with events |
+| `GET /api/calendar` | The next 14 days with events, each with its alert times |
 | `POST /api/thermostat` | `{"action":"mode","value":"heat"}`, `{"action":"fan","value":"auto"}`, `{"action":"heat","delta":1}` |
 | `GET /healthz` | Liveness and ISY connection state |
 

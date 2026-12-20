@@ -80,8 +80,33 @@ def day_label(day, today):
     return day.strftime("%A")
 
 
-def build_days(cal, today, num_days, tz):
+def alert_times(ev, s, e, all_day, tz, default_minutes):
+    """When to pop up an alert for one occurrence, as aware datetimes.
+
+    Uses the event's own VALARMs when the feed has them (a private CalDAV
+    feed does; iCloud's public share link strips them). Otherwise timed
+    events get one alert `default_minutes` before they start.
+    """
+    times = []
+    for alarm in ev.walk("VALARM"):
+        trig = alarm.get("TRIGGER")
+        if trig is None:
+            continue
+        value = trig.dt
+        if isinstance(value, dt.timedelta):
+            related = str(trig.params.get("RELATED", "START")).upper()
+            times.append((e if related == "END" else s) + value)
+        elif isinstance(value, dt.datetime):
+            times.append(_to_local(value, tz)[0])
+    if not times and not all_day and default_minutes:
+        times.append(s - dt.timedelta(minutes=default_minutes))
+    return sorted({t.isoformat() for t in times})
+
+
+def build_days(cal, today, num_days, tz, alert_minutes=None):
     """Expand the calendar into a list of days with their events."""
+    if alert_minutes is None:
+        alert_minutes = cfg.ALERT_MINUTES_BEFORE
     start = dt.datetime.combine(today, dt.time(), tzinfo=tz)
     end = start + dt.timedelta(days=num_days)
     days = {}
@@ -111,6 +136,8 @@ def build_days(cal, today, num_days, tz):
         title = str(ev.get("SUMMARY", "")).strip() or "(no title)"
         location = str(ev.get("LOCATION", "")).strip()
         notes = str(ev.get("DESCRIPTION", "")).strip()[:MAX_NOTES]
+        uid = str(ev.get("UID", "")).strip()
+        alerts = alert_times(ev, s, e, all_day, tz, alert_minutes)
 
         # The days this event touches (an end exactly at midnight doesn't count).
         first = max(s.date(), today)
@@ -134,6 +161,9 @@ def build_days(cal, today, num_days, tz):
                     "range": "" if all_day else f"{fmt_time(s)} – {fmt_time(e)}",
                     "location": location,
                     "notes": notes,
+                    "uid": uid,
+                    # Only the first day of a multi-day event carries alerts.
+                    "alerts": alerts if d == first else [],
                     "_sort": (0 if all_day or d != s.date() else 1, s.isoformat(), title.casefold()),
                 })
             d += dt.timedelta(days=1)

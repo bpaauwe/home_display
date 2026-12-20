@@ -138,3 +138,63 @@ def test_loading_and_missing_url():
     assert feed.as_json(today=TODAY) == {"ok": False, "loading": True, "days": []}
     empty = CalendarFeed("", "America/Los_Angeles")
     assert "ICLOUD_URL" in empty.as_json(today=TODAY)["error"]
+
+
+ALARM_ICS = """BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//test//EN
+BEGIN:VEVENT
+UID:withalarm
+SUMMARY:Dentist
+DTSTART;TZID=America/Los_Angeles:20261219T140000
+DTEND;TZID=America/Los_Angeles:20261219T150000
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:-PT1H
+END:VALARM
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER;RELATED=END:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:plain
+SUMMARY:Lunch
+DTSTART;TZID=America/Los_Angeles:20261219T120000
+DTEND;TZID=America/Los_Angeles:20261219T130000
+END:VEVENT
+BEGIN:VEVENT
+UID:allday
+SUMMARY:Holiday
+DTSTART;VALUE=DATE:20261219
+DTEND;VALUE=DATE:20261220
+END:VEVENT
+BEGIN:VEVENT
+UID:weekly
+SUMMARY:Lupe
+DTSTART;TZID=America/Los_Angeles:20261218T080000
+DTEND;TZID=America/Los_Angeles:20261218T090000
+RRULE:FREQ=DAILY
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:-PT30M
+END:VALARM
+END:VEVENT
+END:VCALENDAR
+""".replace("\n", "\r\n")
+
+
+def test_alerts():
+    cal = icalendar.Calendar.from_ical(clean_ics(ALARM_ICS))
+    days = build_days(cal, TODAY, 2, TZ, alert_minutes=15)
+    ev = {e["uid"]: e for e in days[0]["events"]}
+    assert ev["withalarm"]["alerts"] == ["2026-12-19T13:00:00-08:00", "2026-12-19T15:00:00-08:00"]
+    assert ev["plain"]["alerts"] == ["2026-12-19T11:45:00-08:00"]
+    assert ev["allday"]["alerts"] == []
+    # Repeating event: alarm applies to each occurrence.
+    assert ev["weekly"]["alerts"] == ["2026-12-19T07:30:00-08:00"]
+    tomorrow = {e["uid"]: e for e in days[1]["events"]}
+    assert tomorrow["weekly"]["alerts"] == ["2026-12-20T07:30:00-08:00"]
+    # Default off
+    days = build_days(cal, TODAY, 1, TZ, alert_minutes=0)
+    assert {e["uid"]: e["alerts"] for e in days[0]["events"]}["plain"] == []

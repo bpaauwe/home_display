@@ -91,6 +91,10 @@ def sample_ics():
         ("g1", "Service Center Appointment #2919352", f"{d(6)}T103000", f"{d(6)}T113000", ""),
         ("h1", "Porsche Club: New Year's Day Driving Tour", f"{d(9)}T090000", f"{d(9)}T150000", ""),
     ]
+    # Starts in 10 minutes, so its 15-minute alert pops up right away.
+    soon = dt.datetime.now().replace(second=0, microsecond=0) + dt.timedelta(minutes=10)
+    events.append(("soon", "Call with the plumber", soon.strftime("%Y%m%dT%H%M%S"),
+                   (soon + dt.timedelta(minutes=30)).strftime("%Y%m%dT%H%M%S"), "Phone"))
     lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//demo//EN"]
     for uid, title, start, end, loc in events:
         lines += ["BEGIN:VEVENT", f"UID:{uid}", f"SUMMARY:{title}",

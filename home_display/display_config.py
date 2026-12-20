@@ -91,3 +91,10 @@ CALENDAR_REFRESH_SECONDS = 300
 
 # How many days ahead (including today) the calendar API covers.
 CALENDAR_DAYS = 14
+
+# Event alerts: a pop-up on the display at the alert time; tap to dismiss.
+# iCloud's public share link doesn't include the alerts you set on events,
+# so timed events get one alert this many minutes before they start.
+# Set to 0 to turn default alerts off (events that carry their own alerts
+# still pop up). All-day events only alert if they carry their own alert.
+ALERT_MINUTES_BEFORE = 15
